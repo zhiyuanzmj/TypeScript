@@ -1,13 +1,10 @@
-file.tsx(3,12): error TS2608: The global type 'JSX.ElementAttributesProperty' may not have more than one property.
-file.tsx(11,2): error TS2322: Type '{ x: number; }' is not assignable to type 'string'.
+file.tsx(11,1): error TS2607: JSX element class does not support attributes because it does not have a 'pr1' or 'pr2' property.
 
 
-==== file.tsx (2 errors) ====
+==== file.tsx (1 errors) ====
     declare module JSX {
     	interface Element { }
     	interface ElementAttributesProperty { pr1: any; pr2: any; }
-    	          ~~~~~~~~~~~~~~~~~~~~~~~~~
-!!! error TS2608: The global type 'JSX.ElementAttributesProperty' may not have more than one property.
     	interface IntrinsicElements { }
     }
     
@@ -16,6 +13,6 @@ file.tsx(11,2): error TS2322: Type '{ x: number; }' is not assignable to type 's
     }
     var Obj1: Obj1type;
     <Obj1 x={10} />; // Error
-     ~~~~
-!!! error TS2322: Type '{ x: number; }' is not assignable to type 'string'.
+    ~~~~~~~~~~~~~~~
+!!! error TS2607: JSX element class does not support attributes because it does not have a 'pr1' or 'pr2' property.
     

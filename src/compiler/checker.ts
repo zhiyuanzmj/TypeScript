@@ -32920,13 +32920,24 @@ export function createTypeChecker(host: TypeCheckerHost): TypeChecker {
             : forcedLookupLocation === ""
             // If there is no e.g. 'props' member in ElementAttributesProperty, use the element class type instead
             ? getReturnTypeOfSignature(sig)
+            : Array.isArray(forcedLookupLocation)
+            ? (() => {
+                for (const location of forcedLookupLocation) {
+                    const result = getJsxPropsTypeForSignatureFromMember(sig, location);
+                    if (result) return result;
+                }
+            })()
             // Otherwise get the type of the property on the signature return type
             : getJsxPropsTypeForSignatureFromMember(sig, forcedLookupLocation);
 
         if (!attributesType) {
             // There is no property named 'props' on this instance type
             if (!!forcedLookupLocation && !!length(context.attributes.properties)) {
-                error(context, Diagnostics.JSX_element_class_does_not_support_attributes_because_it_does_not_have_a_0_property, unescapeLeadingUnderscores(forcedLookupLocation));
+                error(
+                    context,
+                    Diagnostics.JSX_element_class_does_not_support_attributes_because_it_does_not_have_a_0_property,
+                    Array.isArray(forcedLookupLocation) ? forcedLookupLocation.map(location => unescapeLeadingUnderscores(location)).join("' or '") : unescapeLeadingUnderscores(forcedLookupLocation),
+                );
             }
             return unknownType;
         }
@@ -34000,7 +34011,7 @@ export function createTypeChecker(host: TypeCheckerHost): TypeChecker {
      * @param nameOfAttribPropContainer a string of value JsxNames.ElementAttributesPropertyNameContainer or JsxNames.ElementChildrenAttributeNameContainer
      *          if other string is given or the container doesn't exist, return undefined.
      */
-    function getNameFromJsxElementAttributesContainer(nameOfAttribPropContainer: __String, jsxNamespace: Symbol): __String | undefined {
+    function getNameFromJsxElementAttributesContainer(nameOfAttribPropContainer: __String, jsxNamespace: Symbol): __String | __String[] | undefined {
         // JSX.ElementAttributesProperty | JSX.ElementChildrenAttribute [symbol]
         const jsxElementAttribPropInterfaceSym = jsxNamespace && getSymbol(jsxNamespace.exports!, nameOfAttribPropContainer, SymbolFlags.Type);
         // JSX.ElementAttributesProperty | JSX.ElementChildrenAttribute [type]
@@ -34018,6 +34029,9 @@ export function createTypeChecker(host: TypeCheckerHost): TypeChecker {
                 return propertiesOfJsxElementAttribPropInterface[0].escapedName;
             }
             else if (propertiesOfJsxElementAttribPropInterface.length > 1 && jsxElementAttribPropInterfaceSym.declarations) {
+                if (nameOfAttribPropContainer === JsxNames.ElementAttributesPropertyNameContainer) {
+                    return propertiesOfJsxElementAttribPropInterface.map(prop => prop.escapedName);
+                }
                 // More than one property on ElementAttributesProperty is an error
                 error(jsxElementAttribPropInterfaceSym.declarations[0], Diagnostics.The_global_type_JSX_0_may_not_have_more_than_one_property, unescapeLeadingUnderscores(nameOfAttribPropContainer));
             }
@@ -34049,7 +34063,7 @@ export function createTypeChecker(host: TypeCheckerHost): TypeChecker {
             // In these JsxEmit modes the children property is fixed to 'children'
             return "children" as __String;
         }
-        return getNameFromJsxElementAttributesContainer(JsxNames.ElementChildrenAttributeNameContainer, jsxNamespace);
+        return getNameFromJsxElementAttributesContainer(JsxNames.ElementChildrenAttributeNameContainer, jsxNamespace) as __String | undefined;
     }
 
     function getUninstantiatedJsxSignaturesOfType(elementType: Type, caller: JsxCallLike): readonly Signature[] {
